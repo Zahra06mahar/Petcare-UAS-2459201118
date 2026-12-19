@@ -1,0 +1,6 @@
+{
+  "name": "PetCare",
+  "description": "Aplikasi manajemen penitipan hewan (Pet Hotel & Pet Daycare) dan pemantauan perawatan hewan peliharaan untuk Customer, Admin, dan Pet Care Staff.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

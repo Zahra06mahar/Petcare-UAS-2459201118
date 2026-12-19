@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">PetCare</string>
+    <string name="splash_headline">Titip nyaman, pantau tenang</string>
+    <string name="splash_subtitle">Penitipan anjing dan kucing dengan update harian langsung di ponselmu.</string>
+    <string name="btn_start">Mulai</string>
+    <string name="btn_sign_in">Masuk</string>
+    <string name="btn_skip">Lewati</string>
+    <string name="btn_next">Lanjut</string>
+    <string name="btn_google_sign_in">Masuk dengan Google</string>
+    <string name="auth_title">Selamat datang di PetCare</string>
+    <string name="auth_subtitle">Masuk dengan akun Anda untuk memantau hewan dan mengelola penitipan.</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_pets">Hewan</string>
+    <string name="nav_services">Layanan</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_profile">Profil</string>
+    <string name="nav_booking">Booking</string>
+    <string name="nav_payment">Bayar</string>
+    <string name="nav_reports">Laporan</string>
+    <string name="nav_manage">Kelola</string>
+    <string name="nav_log">Catat</string>
+</resources>
