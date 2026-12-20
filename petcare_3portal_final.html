@@ -134,7 +134,12 @@
     height: 30px; padding: 0 18px;
     display: flex; align-items: center; justify-content: space-between;
     font-size: 11px; font-weight: 700; color: var(--text);
-    background: var(--bg); flex-shrink: 0; position: relative;
+    background: var(--bg); flex-shrink: 0; position: relative; z-index: 30;
+  }
+  .statusbar.overlay {
+    position: absolute; top: 0; left: 0; right: 0;
+    background: transparent; color: #fff;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.45);
   }
   .notch {
     position: absolute; left: 50%; transform: translateX(-50%);
@@ -415,17 +420,120 @@
     color: var(--primary-dark); display: flex; align-items: center; justify-content: center;
   }
 
-  /* Auth screen inside phone */
-  .auth-hero {
-    background: linear-gradient(160deg, var(--primary) 0%, var(--primary-dark) 100%);
-    padding: 20px 16px 26px; color: #fff; border-radius: 0 0 26px 26px;
+  /* Splash, Onboarding & Auth screens matching final APK */
+  .screen-body.edge-to-edge { padding: 0; }
+  .splash-full {
+    position: relative; width: 100%; height: 100%; min-height: 100%;
+    overflow: hidden; background: var(--hero-dark);
   }
-  .auth-card {
-    margin: -14px 14px 14px; background: var(--white);
-    border: 1px solid var(--border); border-radius: 20px; padding: 14px;
-    display: flex; flex-direction: column; gap: 10px;
-    box-shadow: 0 8px 20px rgba(24,26,31,0.08);
+  .splash-full > img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
   }
+  .splash-grad {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(217,93,57,0.25) 0%, rgba(33,23,20,0.56) 52%, rgba(33,23,20,0.93) 100%);
+  }
+  .onboard-grad {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(33,23,20,0.48) 54%, rgba(33,23,20,0.93) 100%);
+  }
+  .splash-content {
+    position: relative; z-index: 2; height: 100%;
+    padding: 42px 22px 26px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .splash-h1 { font-size: 29px; font-weight: 800; color: #fff; line-height: 1.15; letter-spacing: -0.4px; }
+  .splash-p { font-size: 13.5px; color: rgba(255,255,255,0.9); line-height: 1.45; margin-top: 8px; }
+  .btn.splash-outline {
+    background: rgba(255,255,255,0.08); color: #fff;
+    border: 1.3px solid rgba(255,255,255,0.82); backdrop-filter: blur(4px);
+  }
+  .btn.splash-outline:hover { background: rgba(255,255,255,0.18); }
+  .skip-pill {
+    background: rgba(255,255,255,0.24); color: #fff; border: none;
+    border-radius: 999px; padding: 7px 14px; font-family: inherit;
+    font-size: 12px; font-weight: 700; cursor: pointer; backdrop-filter: blur(6px);
+  }
+  .skip-pill:hover { background: rgba(255,255,255,0.34); }
+  .pager-dots { display: flex; gap: 7px; align-items: center; margin: 16px 0 18px; }
+  .pager-dot { height: 7px; width: 7px; border-radius: 999px; background: rgba(255,255,255,0.45); transition: 0.2s; cursor: pointer; }
+  .pager-dot.active { width: 24px; background: var(--primary); }
+
+  .auth-banner {
+    position: relative; width: 100%; height: 196px; overflow: hidden; background: var(--hero-dark);
+  }
+  .auth-banner > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .auth-banner-grad {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(217,93,57,0.35) 0%, rgba(33,23,20,0.74) 100%);
+  }
+  .auth-banner-top {
+    position: absolute; top: 38px; left: 18px; right: 18px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .auth-info-btn {
+    border: none; background: transparent; color: #fff; font-family: inherit;
+    font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 6px 10px;
+  }
+  .auth-sheet {
+    position: relative; z-index: 3; margin-top: -24px;
+    background: var(--bg); border-radius: 26px 26px 0 0;
+    padding: 20px 18px 24px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .auth-seg {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: 13px; padding: 4px; display: flex; gap: 4px;
+  }
+  .auth-seg-btn {
+    flex: 1; border: none; background: transparent; color: var(--text-sec);
+    font-family: inherit; font-size: 13px; font-weight: 700; padding: 9px;
+    border-radius: 10px; cursor: pointer; transition: 0.15s;
+  }
+  .auth-seg-btn.active { background: var(--primary); color: #fff; }
+  .input-wrap {
+    position: relative; display: flex; align-items: center;
+  }
+  .input-ico {
+    position: absolute; left: 11px; color: var(--primary-dark);
+    display: flex; align-items: center; pointer-events: none;
+  }
+  .input-wrap .input { padding-left: 36px; padding-right: 36px; }
+  .input-eye {
+    position: absolute; right: 6px; border: none; background: transparent;
+    color: var(--text-sec); cursor: pointer; width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Customer Home APK Banner & Horizontal Carousels */
+  .home-banner {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    border-radius: 19px; padding: 15px; display: flex; align-items: center; gap: 12px;
+    color: #fff; cursor: pointer; box-shadow: 0 6px 16px rgba(217,93,57,0.25);
+  }
+  .home-banner-pill {
+    display: inline-block; background: rgba(255,255,255,0.22);
+    border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 700;
+  }
+  .home-banner-img {
+    width: 78px; height: 78px; border-radius: 14px; object-fit: cover;
+    border: 2px solid rgba(255,255,255,0.7); flex-shrink: 0;
+  }
+  .h-scroll {
+    display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none;
+  }
+  .h-scroll::-webkit-scrollbar { display: none; }
+  .pet-mini-card {
+    flex: 0 0 116px; background: var(--white); border: 1px solid var(--border);
+    border-radius: 16px; padding: 11px 8px; text-align: center; cursor: pointer;
+    box-shadow: 0 1px 4px rgba(24,26,31,0.05);
+  }
+  .pet-mini-card img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; margin: 0 auto 6px; display: block; }
+  .srv-mini-card {
+    flex: 0 0 202px; background: var(--white); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; cursor: pointer;
+    box-shadow: 0 1px 4px rgba(24,26,31,0.05);
+  }
+  .srv-mini-card img { width: 100%; height: 96px; object-fit: cover; display: block; }
   .kv-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; gap: 8px; }
   .kv-row span:first-child { color: var(--text-sec); }
   .kv-row strong { color: var(--text); text-align: right; }
@@ -764,6 +872,9 @@ function makePortalState(defaultUserId, defaultRoute) {
       bookingCode: null
     },
     draft: null,
+    unauthStep: "splash", // "splash" | "onboarding" | "auth"
+    onboardingPage: 0,
+    showPassword: false,
     authMode: "login",
     authError: ""
   };
@@ -887,9 +998,13 @@ function renderPhone(pk) {
   let bodyHtml = "";
   let showNav = false;
   let tabs = [];
+  let isEdgeToEdge = false;
 
   if (!user) {
-    bodyHtml = renderAuthScreen(pk);
+    isEdgeToEdge = true;
+    if (st.unauthStep === "splash") bodyHtml = renderSplashScreen(pk);
+    else if (st.unauthStep === "onboarding") bodyHtml = renderOnboardingScreen(pk);
+    else bodyHtml = renderAuthScreen(pk);
   } else {
     tabs = portalTabsFor(user.role);
     const baseRoute = st.route.split("?")[0];
@@ -940,12 +1055,12 @@ function renderPhone(pk) {
     </nav>` : "";
 
   root.innerHTML = `
-    <div class="statusbar">
+    <div class="statusbar ${isEdgeToEdge ? "overlay" : ""}">
       <span>9:41</span>
       <div class="notch"></div>
       <div class="status-icons"><span>5G</span><span>100%</span></div>
     </div>
-    <div class="screen-body" id="body-${pk}">${bodyHtml}</div>
+    <div class="screen-body ${isEdgeToEdge ? "edge-to-edge" : ""}" id="body-${pk}">${bodyHtml}</div>
     ${navHtml}
     <div class="snackbar ${showNav ? "" : "no-nav"} ${st.toast ? "show" : ""}">${esc(st.toast || "")}</div>
     ${st.modal ? renderModal(pk) : ""}
@@ -981,27 +1096,137 @@ function renderMissing(pk, msg) {
   `;
 }
 
-/* ---------- AUTH ---------- */
+/* ---------- SPLASH, ONBOARDING & AUTH ---------- */
+const ONBOARD_SLIDES = [
+  {
+    photoKey: "onboarding",
+    badge: "Live Pet Update",
+    title: "Pantau hewanmu dari mana saja",
+    desc: "Lihat foto terbaru, jadwal makan, aktivitas bermain, dan kondisi kesehatan hewan selama dititipkan."
+  },
+  {
+    photoKey: "hero",
+    badge: "Smart Availability",
+    title: "Smart Room Availability anti bentrok",
+    desc: "Cek ketersediaan kamar Pet Hotel dan kuota Pet Daycare secara real-time sebelum memesan."
+  },
+  {
+    photoKey: "cat_mochi",
+    badge: "Health Record",
+    title: "Pet Health Record terorganisasi",
+    desc: "Simpan data vaksinasi, alergi makanan, dan kebutuhan khusus agar staf merawat hewanmu dengan tepat."
+  }
+];
+
+function renderSplashScreen(pk) {
+  return `
+    <div class="splash-full">
+      <img src="${IMAGES.hero}" alt="PetCare Boutique Pet Hotel" />
+      <div class="splash-grad"></div>
+      <div class="splash-content">
+        <div>
+          <span class="logo-badge light"><span class="logo-dot">${I.paw}</span> PetCare</span>
+        </div>
+        <div class="col" style="gap:0">
+          <div class="splash-h1">Titip nyaman,<br>pantau tenang</div>
+          <p class="splash-p">Penitipan anjing dan kucing dengan update harian langsung di ponselmu.</p>
+          <div class="col" style="gap:10px;margin-top:22px">
+            <button class="btn primary" style="padding:13px" data-act="splash-start">Mulai</button>
+            <button class="btn splash-outline" style="padding:13px" data-act="splash-login">Masuk</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderOnboardingScreen(pk) {
+  const st = P[pk];
+  const idx = st.onboardingPage || 0;
+  const page = ONBOARD_SLIDES[idx] || ONBOARD_SLIDES[0];
+  const isLast = idx === ONBOARD_SLIDES.length - 1;
+  return `
+    <div class="splash-full">
+      <img src="${photoSrc(page.photoKey)}" alt="${esc(page.title)}" />
+      <div class="onboard-grad"></div>
+      <div class="splash-content">
+        <div class="row-between">
+          <span class="logo-badge light"><span class="logo-dot">${I.paw}</span> PetCare</span>
+          <button class="skip-pill" data-act="splash-login">Lewati</button>
+        </div>
+        <div>
+          <span class="badge" style="background:var(--primary);color:#fff;padding:5px 11px;font-size:10.5px">${esc(page.badge)}</span>
+          <div class="splash-h1" style="font-size:23px;margin-top:10px">${esc(page.title)}</div>
+          <p class="splash-p" style="font-size:12.5px">${esc(page.desc)}</p>
+          <div class="pager-dots">
+            ${ONBOARD_SLIDES.map((_,i)=>`<span class="pager-dot ${i===idx?"active":""}" data-act="onboard-dot" data-idx="${i}"></span>`).join("")}
+          </div>
+          <button class="btn primary" style="padding:13px" data-act="onboard-next">${isLast ? "Mulai Sekarang" : "Lanjut"}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderAuthScreen(pk) {
   const st = P[pk];
   const isReg = st.authMode === "register";
+  const icoMail = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v.4l8 5.2 8-5.2V6H4zm16 12V8.8l-7.4 4.8a1 1 0 0 1-1.2 0L4 8.8V18h16z"/></svg>`;
+  const icoLock = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3H9V7z"/></svg>`;
+  const icoUser = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.4-8 5.5V21h16v-1.5c0-3.1-3.6-5.5-8-5.5z"/></svg>`;
+  const icoEye = st.showPassword
+    ? `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10 10 0 0 1 12 20c-6.5 0-10-8-10-8a18 18 0 0 1 5.1-6.1M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.2 3.2M1 1l22 22"/></svg>`
+    : `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+
   return `
-    <div class="auth-hero">
-      <div class="logo-badge light"><span class="logo-dot">${I.paw}</span> PetCare</div>
-      <h2 style="margin-top:14px;font-size:21px;font-weight:800">${isReg ? "Buat Akun Customer" : "Selamat Datang Kembali"}</h2>
-      <p style="font-size:12px;opacity:.92;margin-top:4px">${isReg ? "Daftar untuk memesan penitipan & pantau kondisi anabul secara real-time." : "Masuk menggunakan email dan kata sandi akun PetCare kamu."}</p>
+    <div class="auth-banner">
+      <img src="${IMAGES.hero}" alt="PetCare Boarding" />
+      <div class="auth-banner-grad"></div>
+      <div class="auth-banner-top">
+        <span class="logo-badge light"><span class="logo-dot">${I.paw}</span> PetCare</span>
+        <button class="auth-info-btn" data-act="back-to-splash">Info</button>
+      </div>
     </div>
-    <form class="auth-card" id="auth-form-${pk}">
+    <form class="auth-sheet" id="auth-form-${pk}">
+      <div>
+        <div style="font-size:21px;font-weight:800;color:var(--text)">${isReg ? "Buat Akun PetCare" : "Selamat datang di PetCare"}</div>
+        <div class="muted" style="margin-top:4px">${isReg ? "Daftar untuk menyimpan data hewan dan memesan layanan penitipan." : "Masuk dengan akun Anda untuk memantau hewan dan mengelola penitipan."}</div>
+      </div>
+
+      <div class="auth-seg">
+        <button type="button" class="auth-seg-btn ${!isReg?"active":""}" data-act="set-auth-mode" data-mode="login">Masuk</button>
+        <button type="button" class="auth-seg-btn ${isReg?"active":""}" data-act="set-auth-mode" data-mode="register">Daftar</button>
+      </div>
+
       ${isReg ? `
-        <div class="field"><label>Nama Lengkap</label><input class="input" name="name" placeholder="Nama lengkap" required /></div>
-        <div class="field"><label>Nomor HP</label><input class="input" name="phone" placeholder="0812xxxxxxxx" required /></div>
+        <div class="field">
+          <label>Nama Lengkap</label>
+          <div class="input-wrap"><span class="input-ico">${icoUser}</span><input class="input" name="name" placeholder="Nama lengkap" required /></div>
+        </div>
+        <div class="field">
+          <label>Nomor WhatsApp / Telepon</label>
+          <div class="input-wrap"><span class="input-ico">${I.phone}</span><input class="input" name="phone" placeholder="0812xxxxxxxx" required /></div>
+        </div>
       ` : ""}
-      <div class="field"><label>Email</label><input class="input" name="email" type="email" placeholder="nama@email.com" required /></div>
-      <div class="field"><label>Kata Sandi</label><input class="input" name="password" type="password" placeholder="Minimal 6 karakter" required /></div>
+
+      <div class="field">
+        <label>Email</label>
+        <div class="input-wrap"><span class="input-ico">${icoMail}</span><input class="input" name="email" type="email" placeholder="nama@email.com" required /></div>
+      </div>
+
+      <div class="field">
+        <label>Kata Sandi</label>
+        <div class="input-wrap">
+          <span class="input-ico">${icoLock}</span>
+          <input class="input" name="password" type="${st.showPassword ? "text" : "password"}" placeholder="Kata sandi" required />
+          <button type="button" class="input-eye" data-act="toggle-pw" aria-label="Tampilkan sandi">${icoEye}</button>
+        </div>
+      </div>
+
       ${st.authError ? `<div class="error-banner">${esc(st.authError)}</div>` : ""}
-      <button class="btn primary" type="submit">${isReg ? "Daftar & Masuk" : "Masuk"}</button>
-      <button class="btn ghost sm" type="button" data-act="toggle-auth">${isReg ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar Customer"}</button>
-      <div class="divider"></div>
+
+      <button class="btn primary" style="padding:13px;margin-top:2px" type="submit">${isReg ? "Daftar Sekarang" : "Masuk"}</button>
+      <div class="muted" style="text-align:center">Masuk menggunakan email dan kata sandi akun PetCare Anda yang terdaftar.</div>
       <button class="btn outlined sm" type="button" data-act="open-accounts-info">Lihat Daftar Akun & Password</button>
     </form>
   `;
@@ -1014,95 +1239,101 @@ function renderCustomerHome(pk, user) {
   const activeBooking = myBookings.find(b => ["check_in","dikonfirmasi","menunggu_verifikasi","menunggu_pembayaran"].includes(b.status));
   const unread = unreadNotifs(user.id);
   const avatarKey = (user.photoKey && user.photoKey.trim()) ? user.photoKey : (myPets[0]?.photoKey || "cat_mochi");
+  const firstName = (user.name || "Sahabat").split(" ")[0];
 
   return `
-    <div class="screen-pad">
+    <div class="screen-pad" style="gap:15px">
       <div class="row-between">
         <div class="row" style="min-width:0">
           <img class="avatar" src="${photoSrc(avatarKey, user.photoUri)}" alt="${esc(user.name)}" />
           <div style="min-width:0">
-            <div class="muted">Halo, selamat datang</div>
-            <div class="sec-title ellipsis">${esc(user.name)}</div>
+            <div style="font-size:17px;font-weight:800;color:var(--text)" class="ellipsis">Halo, ${esc(firstName)}!</div>
+            <div class="muted">Rawat &amp; pantau anabul dengan tenang</div>
           </div>
         </div>
-        <button class="icon-btn" data-act="open-notifs" aria-label="Notifikasi">
+        <button class="icon-btn" style="background:var(--primary-light);border-color:transparent;color:var(--primary-dark)" data-act="open-notifs" aria-label="Notifikasi">
           ${I.bell}
-          ${unread > 0 ? `<span class="notif-dot">${unread}</span>` : ""}
+          ${unread > 0 ? `<span class="notif-dot" style="background:var(--primary-dark)">${unread}</span>` : ""}
         </button>
       </div>
 
-      <div class="hero">
-        <img src="${IMAGES.hero}" alt="Pet Hotel" />
-        <div class="hero-overlay">
-          <span class="logo-badge light" style="width:fit-content"><span class="logo-dot">${I.paw}</span> PetCare</span>
-          <div>
-            <h2>Titip Anabul Tanpa Rasa Cemas</h2>
-            <p>Kamar ber-AC, cek ketersediaan otomatis, dan update foto harian.</p>
-          </div>
+      <div class="home-banner" data-nav="customer_services">
+        <div class="flex-1">
+          <span class="home-banner-pill">Pet Hotel &amp; Daycare</span>
+          <div style="font-size:14.5px;font-weight:800;margin-top:8px;line-height:1.25">Booking penitipan bebas bentrok</div>
+          <div style="font-size:11px;opacity:.92;margin-top:3px;line-height:1.35">Pilih tanggal &amp; kamar nyaman untuk kucing atau anjingmu.</div>
         </div>
+        <img class="home-banner-img" src="${IMAGES.hero}" alt="PetCare Hotel" />
       </div>
 
-      ${activeBooking ? `
-        <div class="card peach clickable" data-act="open-bk" data-id="${activeBooking.id}">
-          <div class="row-between">
-            <span style="font-size:11px;font-weight:800;color:var(--primary-dark)">${esc(activeBooking.bookingCode)}</span>
-            ${badge(activeBooking.status)}
+      <div>
+        <div class="sec-title" style="margin-bottom:8px">Penitipan Aktif</div>
+        ${activeBooking ? `
+          <div class="card clickable" data-act="open-bk" data-id="${activeBooking.id}">
+            <div class="row-between">
+              <span style="font-size:12px;font-weight:800;color:var(--text)">${esc(activeBooking.bookingCode)} • ${esc(activeBooking.serviceName)}</span>
+              ${badge(activeBooking.status)}
+            </div>
+            <div style="font-size:12.5px;font-weight:600;margin-top:7px">Hewan: ${esc(activeBooking.petNames.join(", "))}</div>
+            <div class="muted" style="margin-top:2px">${esc(activeBooking.roomName || "Daycare")} • ${fmtRange(activeBooking.checkInDate, activeBooking.checkOutDate)}</div>
+            <div style="margin-top:10px">
+              ${activeBooking.status === "menunggu_pembayaran" || activeBooking.status === "ditolak"
+                ? `<button class="btn primary sm" data-stop="1" data-act="open-pay" data-id="${activeBooking.id}">Bayar Sekarang</button>`
+                : (activeBooking.status === "check_in"
+                  ? `<button class="btn primary sm" data-stop="1" data-act="open-updates" data-id="${activeBooking.id}">Live Pet Update</button>`
+                  : `<button class="btn outlined sm" data-stop="1" data-act="open-bk" data-id="${activeBooking.id}">Lihat Detail</button>`)}
+            </div>
           </div>
-          <div class="sec-title" style="margin-top:4px">${esc(activeBooking.petNames.join(", "))} • ${esc(activeBooking.serviceName)}</div>
-          <div class="muted">${esc(activeBooking.roomName || "Daycare")} • ${fmtRange(activeBooking.checkInDate, activeBooking.checkOutDate)}</div>
-          <div class="row" style="margin-top:9px;gap:8px">
-            ${activeBooking.status === "menunggu_pembayaran" || activeBooking.status === "ditolak"
-              ? `<button class="btn primary sm" data-stop="1" data-act="open-pay" data-id="${activeBooking.id}">Bayar Sekarang</button>`
-              : (activeBooking.status === "check_in"
-                ? `<button class="btn primary sm" data-stop="1" data-act="open-updates" data-id="${activeBooking.id}">Live Pet Update</button>`
-                : `<button class="btn outlined sm" data-stop="1" data-act="open-bk" data-id="${activeBooking.id}">Lihat Detail</button>`)}
+        ` : `
+          <div class="empty">
+            <div class="empty-ico">${I.hotel}</div>
+            <div class="sec-title">Belum ada penitipan aktif</div>
+            <div class="muted">Pesan Pet Hotel atau Daycare sekarang untuk anabul kesayanganmu.</div>
+            <button class="btn primary sm auto" data-nav="customer_services" style="margin-top:4px">Pilih Layanan</button>
           </div>
-        </div>
-      ` : ""}
-
-      <div class="row-between">
-        <div class="sec-title">Anabul Kamu (${myPets.length})</div>
-        <button class="btn ghost sm auto" data-act="add-pet" style="color:var(--primary-dark)">+ Tambah</button>
+        `}
       </div>
-      ${myPets.length === 0 ? `
-        <div class="empty">
-          <div class="empty-ico">${I.paw}</div>
-          <div class="muted">Belum ada hewan terdaftar.</div>
+
+      <div>
+        <div class="row-between" style="margin-bottom:7px">
+          <div class="sec-title">Hewan Saya</div>
+          <button class="btn ghost sm auto" data-act="add-pet" style="color:var(--primary-dark)">+ Tambah</button>
         </div>
-      ` : `
-        <div class="col" style="gap:8px">
-          ${myPets.slice(0,2).map(pet => `
-            <div class="card clickable" data-act="open-pet" data-id="${pet.id}">
-              <div class="row">
-                <img class="pet-thumb" src="${photoSrc(pet.photoKey, pet.photoUri)}" alt="${esc(pet.name)}" />
-                <div class="flex-1">
-                  <div class="sec-title">${esc(pet.name)}</div>
-                  <div class="muted">${esc(pet.breed)} • ${pet.weightKg} kg</div>
-                </div>
-                ${badge(pet.vaccineVerified ? "valid" : "menunggu", pet.vaccineVerified ? "Vaksin OK" : "Belum")}
+        ${myPets.length === 0 ? `
+          <div class="empty">
+            <div class="empty-ico">${I.paw}</div>
+            <div class="muted">Belum ada profil hewan.</div>
+          </div>
+        ` : `
+          <div class="h-scroll">
+            ${myPets.map(pet => `
+              <div class="pet-mini-card" data-act="open-pet" data-id="${pet.id}">
+                <img src="${photoSrc(pet.photoKey, pet.photoUri)}" alt="${esc(pet.name)}" />
+                <div class="sec-title ellipsis" style="font-size:12.5px">${esc(pet.name)}</div>
+                <div class="muted" style="font-size:10.5px">${pet.species === "dog" ? "Anjing" : "Kucing"}</div>
+              </div>
+            `).join("")}
+          </div>
+        `}
+      </div>
+
+      <div>
+        <div class="row-between" style="margin-bottom:7px">
+          <div class="sec-title">Layanan Populer</div>
+          <button class="btn ghost sm auto" data-nav="customer_services" style="color:var(--primary-dark)">Lihat Semua</button>
+        </div>
+        <div class="h-scroll">
+          ${db.services.filter(s => s.activeService).map(srv => `
+            <div class="srv-mini-card" data-act="open-srv" data-id="${srv.id}">
+              <img src="${photoSrc(srv.photoKey)}" alt="${esc(srv.name)}" />
+              <div style="padding:10px" class="col" >
+                <div>${badge("aktif", srv.type === "hotel" ? "Pet Hotel" : "Daycare")}</div>
+                <div class="sec-title ellipsis" style="font-size:13px">${esc(srv.name)}</div>
+                <div class="price" style="font-size:11.5px">${rupiah(srv.basePrice)} ${esc(srv.durationInfo)}</div>
               </div>
             </div>
           `).join("")}
         </div>
-      `}
-
-      <div class="row-between">
-        <div class="sec-title">Layanan Populer</div>
-        <button class="btn ghost sm auto" data-nav="customer_services" style="color:var(--primary-dark)">Lihat Semua</button>
-      </div>
-      <div class="col" style="gap:9px">
-        ${db.services.filter(s => s.activeService).slice(0,2).map(srv => `
-          <div class="card flush clickable" data-act="open-srv" data-id="${srv.id}">
-            <img class="srv-cover" src="${photoSrc(srv.photoKey)}" alt="${esc(srv.name)}" />
-            <div style="padding:10px 12px" class="row-between">
-              <div>
-                <div class="sec-title">${esc(srv.name)}</div>
-                <div class="muted">${esc(srv.facilities.slice(0,3).join(" • "))}</div>
-              </div>
-              <div class="price">${rupiah(srv.basePrice)}</div>
-            </div>
-          </div>
-        `).join("")}
       </div>
     </div>
   `;
@@ -2555,10 +2786,34 @@ function handleAction(pk, act, ds, el) {
   switch (act) {
     case "back": back(pk); break;
     case "close-modal": st.modal = null; renderPhone(pk); break;
+    case "splash-start": st.unauthStep = "onboarding"; st.onboardingPage = 0; renderPhone(pk); break;
+    case "splash-login": st.unauthStep = "auth"; st.authError = ""; renderPhone(pk); break;
+    case "back-to-splash": st.unauthStep = "splash"; st.authError = ""; renderPhone(pk); break;
+    case "onboard-dot": st.onboardingPage = Number(ds.idx || 0); renderPhone(pk); break;
+    case "onboard-next":
+      if (st.onboardingPage < ONBOARD_SLIDES.length - 1) st.onboardingPage++;
+      else st.unauthStep = "auth";
+      renderPhone(pk); break;
+    case "set-auth-mode": st.authMode = ds.mode; st.authError = ""; renderPhone(pk); break;
+    case "toggle-pw": {
+      st.showPassword = !st.showPassword;
+      const form = document.querySelector(`#auth-form-${pk}`);
+      const pw = form && form.querySelector('input[name="password"]');
+      if (pw && el) {
+        pw.type = st.showPassword ? "text" : "password";
+        el.innerHTML = st.showPassword
+          ? `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10 10 0 0 1 12 20c-6.5 0-10-8-10-8a18 18 0 0 1 5.1-6.1M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.2 3.2M1 1l22 22"/></svg>`
+          : `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+        el.setAttribute("aria-label", st.showPassword ? "Sembunyikan sandi" : "Tampilkan sandi");
+      } else {
+        renderPhone(pk);
+      }
+      break;
+    }
     case "toggle-auth": st.authMode = st.authMode === "login" ? "register" : "login"; st.authError = ""; renderPhone(pk); break;
     case "open-accounts-info": openAccountsModal(); break;
     case "signout":
-      st.userId = null; st.modal = null; st.history = []; st.authMode = "login"; st.authError = "";
+      st.userId = null; st.modal = null; st.history = []; st.unauthStep = "splash"; st.authMode = "login"; st.authError = ""; st.showPassword = false;
       renderPhone(pk); break;
     case "open-notifs": go(pk, "notifications"); break;
     case "click-notif": {
