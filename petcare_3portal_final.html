@@ -483,6 +483,7 @@
   <div class="topbar-actions">
     <span class="sync-pill"><span class="sync-dot"></span> Live Sync Aktif</span>
     <button class="ctrl-btn" id="btn-toggle-layout">Fokus 1 Layar</button>
+    <button class="ctrl-btn" id="btn-demo-autologin">Masuk Semua</button>
     <button class="ctrl-btn" id="btn-open-accounts">Akun Login</button>
     <button class="ctrl-btn primary" id="btn-reset-db">Reset Data Awal</button>
   </div>
@@ -499,7 +500,7 @@
   <section class="portal-col focused" data-portal-col="customer">
     <div class="portal-caption">
       <span class="role-tag customer">1 • CUSTOMER</span>
-      <span class="role-email" id="cap-customer">rina@email.com</span>
+      <span class="role-email" id="cap-customer">Belum login</span>
     </div>
     <div class="phone">
       <div class="phone-screen" id="phone-customer"></div>
@@ -510,7 +511,7 @@
   <section class="portal-col" data-portal-col="admin">
     <div class="portal-caption">
       <span class="role-tag admin">2 • ADMIN</span>
-      <span class="role-email" id="cap-admin">admin@petcare.id</span>
+      <span class="role-email" id="cap-admin">Belum login</span>
     </div>
     <div class="phone">
       <div class="phone-screen" id="phone-admin"></div>
@@ -521,7 +522,7 @@
   <section class="portal-col" data-portal-col="staff">
     <div class="portal-caption">
       <span class="role-tag staff">3 • PET CARE STAFF</span>
-      <span class="role-email" id="cap-staff">ayu@petcare.id</span>
+      <span class="role-email" id="cap-staff">Belum login</span>
     </div>
     <div class="phone">
       <div class="phone-screen" id="phone-staff"></div>
@@ -769,9 +770,9 @@ function makePortalState(defaultUserId, defaultRoute) {
 }
 
 const P = {
-  customer: makePortalState("user_rina", "customer_home"),
-  admin: makePortalState("user_admin", "admin_dashboard"),
-  staff: makePortalState("user_ayu", "staff_dashboard")
+  customer: makePortalState(null, "customer_home"),
+  admin: makePortalState(null, "admin_dashboard"),
+  staff: makePortalState(null, "staff_dashboard")
 };
 
 function startRouteForRole(role) {
@@ -1001,7 +1002,7 @@ function renderAuthScreen(pk) {
       <button class="btn primary" type="submit">${isReg ? "Daftar & Masuk" : "Masuk"}</button>
       <button class="btn ghost sm" type="button" data-act="toggle-auth">${isReg ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar Customer"}</button>
       <div class="divider"></div>
-      <div class="muted" style="text-align:center">Info akun seed? Klik tombol <strong>Akun Login</strong> di bagian atas.</div>
+      <button class="btn outlined sm" type="button" data-act="open-accounts-info">Lihat Daftar Akun & Password</button>
     </form>
   `;
 }
@@ -2555,6 +2556,7 @@ function handleAction(pk, act, ds, el) {
     case "back": back(pk); break;
     case "close-modal": st.modal = null; renderPhone(pk); break;
     case "toggle-auth": st.authMode = st.authMode === "login" ? "register" : "login"; st.authError = ""; renderPhone(pk); break;
+    case "open-accounts-info": openAccountsModal(); break;
     case "signout":
       st.userId = null; st.modal = null; st.history = []; st.authMode = "login"; st.authError = "";
       renderPhone(pk); break;
@@ -2969,13 +2971,31 @@ document.getElementById("btn-open-accounts").addEventListener("click", openAccou
 document.getElementById("btn-close-accounts").addEventListener("click", () => document.getElementById("accounts-modal").classList.remove("show"));
 document.getElementById("btn-close-accounts-2").addEventListener("click", () => document.getElementById("accounts-modal").classList.remove("show"));
 
+document.getElementById("btn-demo-autologin").addEventListener("click", e => {
+  const anyLoggedIn = !!(P.customer.userId || P.admin.userId || P.staff.userId);
+  if (anyLoggedIn) {
+    P.customer = makePortalState(null, "customer_home");
+    P.admin = makePortalState(null, "admin_dashboard");
+    P.staff = makePortalState(null, "staff_dashboard");
+    e.target.textContent = "Masuk Semua";
+    renderAll({ customer: "Kembali ke Login.", admin: "Kembali ke Login.", staff: "Kembali ke Login." });
+  } else {
+    P.customer = makePortalState("user_rina", "customer_home");
+    P.admin = makePortalState("user_admin", "admin_dashboard");
+    P.staff = makePortalState("user_ayu", "staff_dashboard");
+    e.target.textContent = "Keluar Semua";
+    renderAll({ customer: "Masuk sebagai Rina Pratiwi", admin: "Masuk sebagai Admin PetCare", staff: "Masuk sebagai Ayu Wulandari" });
+  }
+});
+
 document.getElementById("btn-reset-db").addEventListener("click", () => {
   if (!confirm("Reset seluruh data ke kondisi awal petcare_database.json?")) return;
   db = clone(SEED_DB);
   saveDB();
-  P.customer = makePortalState("user_rina", "customer_home");
-  P.admin = makePortalState("user_admin", "admin_dashboard");
-  P.staff = makePortalState("user_ayu", "staff_dashboard");
+  P.customer = makePortalState(null, "customer_home");
+  P.admin = makePortalState(null, "admin_dashboard");
+  P.staff = makePortalState(null, "staff_dashboard");
+  document.getElementById("btn-demo-autologin").textContent = "Masuk Semua";
   renderAll({ customer: "Data direset ke awal.", admin: "Data direset ke awal.", staff: "Data direset ke awal." });
 });
 
