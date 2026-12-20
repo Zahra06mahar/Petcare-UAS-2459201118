@@ -145,8 +145,8 @@ fun CustomerHomeScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 PetCarePhoto(
-                    photoKey = pets.firstOrNull()?.photoKey ?: profile?.photoKey ?: "cat_mochi",
-                    photoUri = pets.firstOrNull()?.photoUri ?: profile?.photoUri,
+                    photoKey = profile?.photoKey ?: pets.firstOrNull()?.photoKey ?: "cat_mochi",
+                    photoUri = profile?.photoUri ?: pets.firstOrNull()?.photoUri,
                     contentDescription = "Foto profil",
                     modifier = Modifier
                         .size(48.dp)
@@ -788,7 +788,9 @@ fun PetFormScreen(
                                     birthDate = existingPet?.birthDate ?: "",
                                     gender = gender,
                                     weightKg = weight,
-                                    photoKey = if (species == "dog") "dog_bruno" else "cat_mochi",
+                                    photoKey = if (existingPet != null && existingPet.species == species) {
+                                        existingPet.photoKey
+                                    } else if (species == "dog") "dog_bruno" else "cat_mochi",
                                     photoUri = photoUri,
                                     allergies = allergies.trim().ifBlank { "Tidak ada" },
                                     specialNeeds = specialNeeds.trim().ifBlank { "Tidak ada" },

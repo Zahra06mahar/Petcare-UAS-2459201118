@@ -52,11 +52,11 @@ fun StaffMealLogScreen(
     onBack: () -> Unit,
     onSaveMealLog: (mealTime: String, foodType: String, portion: String, eatenStatus: String, note: String) -> Unit
 ) {
-    var mealTime by remember { mutableStateOf("Pagi") }
-    var foodType by remember { mutableStateOf("Dry food Royal Canin") }
-    var portion by remember { mutableStateOf("100 gram") }
-    var eatenStatus by remember { mutableStateOf("Habis") }
-    var note by remember { mutableStateOf("") }
+    var mealTime by remember(booking.id) { mutableStateOf("Pagi") }
+    var foodType by remember(booking.id) { mutableStateOf("Dry food Royal Canin") }
+    var portion by remember(booking.id) { mutableStateOf("100 gram") }
+    var eatenStatus by remember(booking.id) { mutableStateOf("Habis") }
+    var note by remember(booking.id) { mutableStateOf("") }
 
     Column(modifier = Modifier.fillMaxSize().background(WarmCream)) {
         PeachTopBar(title = "Catat Makan", subtitle = booking.petNames.joinToString(", "), onBack = onBack)
@@ -100,9 +100,9 @@ fun StaffActivityLogScreen(
     onBack: () -> Unit,
     onSaveActivityLog: (activityType: String, durationMinutes: Long, note: String) -> Unit
 ) {
-    var activityType by remember { mutableStateOf("Bermain") }
-    var durationText by remember { mutableStateOf("30") }
-    var note by remember { mutableStateOf("Ceria dan aktif di area bermain.") }
+    var activityType by remember(booking.id) { mutableStateOf("Bermain") }
+    var durationText by remember(booking.id) { mutableStateOf("30") }
+    var note by remember(booking.id) { mutableStateOf("Ceria dan aktif di area bermain.") }
 
     Column(modifier = Modifier.fillMaxSize().background(WarmCream)) {
         PeachTopBar(title = "Catat Aktivitas", subtitle = booking.petNames.joinToString(", "), onBack = onBack)
@@ -147,10 +147,10 @@ fun StaffConditionLogScreen(
     onBack: () -> Unit,
     onSaveConditionLog: (conditionStatus: String, description: String, contactEmergency: Boolean) -> Unit
 ) {
-    var condition by remember { mutableStateOf("sehat") }
-    var description by remember { mutableStateOf("") }
-    var contactEmergency by remember { mutableStateOf(false) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var condition by remember(booking.id) { mutableStateOf("sehat") }
+    var description by remember(booking.id) { mutableStateOf("") }
+    var contactEmergency by remember(booking.id) { mutableStateOf(false) }
+    var errorMsg by remember(booking.id) { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().background(WarmCream)) {
         PeachTopBar(title = "Catat Kondisi / Darurat", subtitle = booking.petNames.joinToString(", "), onBack = onBack)
@@ -220,9 +220,9 @@ fun StaffUploadPhotoScreen(
     onUploadPhoto: (photoUri: String?, caption: String, showToOwner: Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    var photoUri by remember { mutableStateOf<String?>(null) }
-    var caption by remember { mutableStateOf("") }
-    var showToOwner by remember { mutableStateOf(true) }
+    var photoUri by remember(booking.id) { mutableStateOf<String?>(null) }
+    var caption by remember(booking.id) { mutableStateOf("") }
+    var showToOwner by remember(booking.id) { mutableStateOf(true) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) {

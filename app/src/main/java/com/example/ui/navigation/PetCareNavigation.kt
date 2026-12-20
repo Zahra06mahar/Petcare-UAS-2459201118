@@ -1,8 +1,19 @@
 package com.example.ui.navigation
 
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -11,6 +22,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.data.model.PortalRole
 import com.example.data.model.UiState
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.PeachTopBar
+import com.example.ui.theme.PeachPrimary
+import com.example.ui.theme.WarmCream
 import com.example.ui.screens.admin.AdminBookingsScreen
 import com.example.ui.screens.admin.AdminCheckInOutScreen
 import com.example.ui.screens.admin.AdminCustomersScreen
@@ -114,34 +129,45 @@ fun PetCareNavHost(
             arguments = listOf(navArgument("petId") { type = NavType.StringType; nullable = true; defaultValue = null })
         ) { backStack ->
             val petId = backStack.arguments?.getString("petId")
-            val existing = (myPetsState as? UiState.Success)?.data?.firstOrNull { it.id == petId }
-            PetFormScreen(
-                existingPet = existing,
-                isBusy = isBusy,
-                onBack = { navController.popBackStack() },
-                onSave = { pet -> viewModel.savePet(pet) { navController.popBackStack() } }
-            )
+            when {
+                petId != null && myPetsState is UiState.Loading -> RouteLoadingScreen("Data Hewan") { navController.popBackStack() }
+                petId != null && myPetsState is UiState.Success && (myPetsState as UiState.Success).data.none { it.id == petId } ->
+                    MissingDataScreen("Data Hewan", "Hewan tidak ditemukan atau sudah dihapus.") { navController.popBackStack() }
+                else -> {
+                    val existing = (myPetsState as? UiState.Success)?.data?.firstOrNull { it.id == petId }
+                    PetFormScreen(
+                        existingPet = existing,
+                        isBusy = isBusy,
+                        onBack = { navController.popBackStack() },
+                        onSave = { pet -> viewModel.savePet(pet) { navController.popBackStack() } }
+                    )
+                }
+            }
         }
 
         composable("pet_detail/{petId}") { backStack ->
             val petId = backStack.arguments?.getString("petId")
             val pet = (myPetsState as? UiState.Success)?.data?.firstOrNull { it.id == petId }
-            if (pet != null) {
-                val firstService = (servicesState as? UiState.Success)?.data?.firstOrNull()
-                PetDetailScreen(
-                    pet = pet,
-                    onBack = { navController.popBackStack() },
-                    onEdit = { navController.navigate("pet_form?petId=${pet.id}") },
-                    onDelete = { viewModel.deletePet(pet.id) { navController.popBackStack() } },
-                    onBookNow = {
-                        if (firstService != null) {
-                            viewModel.startBookingWithPet(pet.id, firstService)
-                            navController.navigate("booking_form")
-                        } else {
-                            navController.navigate("customer_services")
+            when {
+                pet != null -> {
+                    val firstService = (servicesState as? UiState.Success)?.data?.firstOrNull()
+                    PetDetailScreen(
+                        pet = pet,
+                        onBack = { navController.popBackStack() },
+                        onEdit = { navController.navigate("pet_form?petId=${pet.id}") },
+                        onDelete = { viewModel.deletePet(pet.id) { navController.popBackStack() } },
+                        onBookNow = {
+                            if (firstService != null) {
+                                viewModel.startBookingWithPet(pet.id, firstService)
+                                navController.navigate("booking_form")
+                            } else {
+                                navController.navigate("customer_services")
+                            }
                         }
-                    }
-                )
+                    )
+                }
+                myPetsState is UiState.Loading -> RouteLoadingScreen("Detail Hewan") { navController.popBackStack() }
+                else -> MissingDataScreen("Detail Hewan", "Data hewan tidak ditemukan.") { navController.popBackStack() }
             }
         }
 
@@ -155,15 +181,19 @@ fun PetCareNavHost(
         composable("service_detail/{serviceId}") { backStack ->
             val serviceId = backStack.arguments?.getString("serviceId")
             val service = (servicesState as? UiState.Success)?.data?.firstOrNull { it.id == serviceId }
-            if (service != null) {
-                ServiceDetailScreen(
-                    service = service,
-                    onBack = { navController.popBackStack() },
-                    onBookNow = {
-                        viewModel.startBookingWithService(service)
-                        navController.navigate("booking_form")
-                    }
-                )
+            when {
+                service != null -> {
+                    ServiceDetailScreen(
+                        service = service,
+                        onBack = { navController.popBackStack() },
+                        onBookNow = {
+                            viewModel.startBookingWithService(service)
+                            navController.navigate("booking_form")
+                        }
+                    )
+                }
+                servicesState is UiState.Loading -> RouteLoadingScreen("Detail Layanan") { navController.popBackStack() }
+                else -> MissingDataScreen("Detail Layanan", "Layanan tidak ditemukan.") { navController.popBackStack() }
             }
         }
 
@@ -231,33 +261,41 @@ fun PetCareNavHost(
         composable("payment/{bookingId}") { backStack ->
             val bookingId = backStack.arguments?.getString("bookingId")
             val booking = (myBookingsState as? UiState.Success)?.data?.firstOrNull { it.id == bookingId }
-            if (booking != null) {
-                PaymentScreen(
-                    booking = booking,
-                    isBusy = isBusy,
-                    onBack = { navController.popBackStack() },
-                    onSubmitProof = { uri, note ->
-                        viewModel.submitPaymentProof(booking, uri, note) {
-                            navController.navigate("booking_detail/${booking.id}") {
-                                popUpTo("customer_home")
+            when {
+                booking != null -> {
+                    PaymentScreen(
+                        booking = booking,
+                        isBusy = isBusy,
+                        onBack = { navController.popBackStack() },
+                        onSubmitProof = { uri, note ->
+                            viewModel.submitPaymentProof(booking, uri, note) {
+                                navController.navigate("booking_detail/${booking.id}") {
+                                    popUpTo("customer_home")
+                                }
                             }
                         }
-                    }
-                )
+                    )
+                }
+                myBookingsState is UiState.Loading -> RouteLoadingScreen("Pembayaran") { navController.popBackStack() }
+                else -> MissingDataScreen("Pembayaran", "Booking tidak ditemukan.") { navController.popBackStack() }
             }
         }
 
         composable("booking_detail/{bookingId}") { backStack ->
             val bookingId = backStack.arguments?.getString("bookingId")
             val booking = (myBookingsState as? UiState.Success)?.data?.firstOrNull { it.id == bookingId }
-            if (booking != null) {
-                BookingDetailScreen(
-                    booking = booking,
-                    onBack = { navController.popBackStack() },
-                    onPayNow = { navController.navigate("payment/${booking.id}") },
-                    onViewLiveUpdate = { navController.navigate("pet_updates?bookingId=${booking.id}") },
-                    onCancelBooking = { viewModel.cancelBooking(booking.id) }
-                )
+            when {
+                booking != null -> {
+                    BookingDetailScreen(
+                        booking = booking,
+                        onBack = { navController.popBackStack() },
+                        onPayNow = { navController.navigate("payment/${booking.id}") },
+                        onViewLiveUpdate = { navController.navigate("pet_updates?bookingId=${booking.id}") },
+                        onCancelBooking = { viewModel.cancelBooking(booking.id) }
+                    )
+                }
+                myBookingsState is UiState.Loading -> RouteLoadingScreen("Detail Booking") { navController.popBackStack() }
+                else -> MissingDataScreen("Detail Booking", "Data booking tidak ditemukan.") { navController.popBackStack() }
             }
         }
 
@@ -312,7 +350,19 @@ fun PetCareNavHost(
                     viewModel.markNotificationRead(notif.id)
                     val targetId = notif.bookingId
                     if (!targetId.isNullOrBlank()) {
-                        navController.navigate("booking_detail/$targetId")
+                        when (selectedPortal) {
+                            PortalRole.CUSTOMER -> navController.navigate("booking_detail/$targetId")
+                            PortalRole.ADMIN -> {
+                                val target = (allBookingsState as? UiState.Success)?.data?.firstOrNull { it.id == targetId }
+                                when (target?.status) {
+                                    "menunggu_verifikasi" -> navController.navigate("admin_payments?bookingCode=${Uri.encode(target.bookingCode)}")
+                                    "dikonfirmasi" -> navController.navigate("admin_checkin_out?mode=checkin&bookingId=${Uri.encode(target.id)}")
+                                    "check_in" -> navController.navigate("admin_checkin_out?mode=checkout&bookingId=${Uri.encode(target.id)}")
+                                    else -> navController.navigate("admin_bookings")
+                                }
+                            }
+                            PortalRole.STAFF -> navController.navigate("staff_pet_detail/$targetId")
+                        }
                     }
                 }
             )
@@ -326,7 +376,13 @@ fun PetCareNavHost(
                 roomsState = roomsState,
                 slotsState = slotsState,
                 onOpenPayments = { navController.navigate("admin_payments") },
+                onOpenPaymentForBooking = { code ->
+                    navController.navigate("admin_payments?bookingCode=${Uri.encode(code)}")
+                },
                 onOpenCheckInOut = { navController.navigate("admin_checkin_out") },
+                onOpenCheckInOutForBooking = { mode, id ->
+                    navController.navigate("admin_checkin_out?mode=$mode&bookingId=${Uri.encode(id)}")
+                },
                 onOpenRooms = { navController.navigate("admin_rooms") },
                 onOpenStaff = { navController.navigate("admin_staff") },
                 onOpenServices = { navController.navigate("admin_services") },
@@ -337,12 +393,22 @@ fun PetCareNavHost(
         composable("admin_bookings") {
             AdminBookingsScreen(
                 bookingsState = allBookingsState,
-                onOpenCheckInOut = { navController.navigate("admin_checkin_out") }
+                onOpenPaymentForBooking = { code ->
+                    navController.navigate("admin_payments?bookingCode=${Uri.encode(code)}")
+                },
+                onOpenCheckInOut = { mode, id ->
+                    navController.navigate("admin_checkin_out?mode=$mode&bookingId=${Uri.encode(id)}")
+                }
             )
         }
-        composable("admin_payments") {
+        composable(
+            route = "admin_payments?bookingCode={bookingCode}",
+            arguments = listOf(navArgument("bookingCode") { type = NavType.StringType; nullable = true; defaultValue = null })
+        ) { backStack ->
+            val focusBookingCode = backStack.arguments?.getString("bookingCode")
             AdminPaymentsScreen(
                 paymentsState = allPaymentsState,
+                focusBookingCode = focusBookingCode,
                 onVerifyOrReject = viewModel::verifyOrRejectPayment
             )
         }
@@ -353,10 +419,20 @@ fun PetCareNavHost(
                 roomsState = roomsState
             )
         }
-        composable("admin_checkin_out") {
+        composable(
+            route = "admin_checkin_out?mode={mode}&bookingId={bookingId}",
+            arguments = listOf(
+                navArgument("mode") { type = NavType.StringType; defaultValue = "checkin" },
+                navArgument("bookingId") { type = NavType.StringType; nullable = true; defaultValue = null }
+            )
+        ) { backStack ->
+            val initialMode = backStack.arguments?.getString("mode") ?: "checkin"
+            val focusBookingId = backStack.arguments?.getString("bookingId")
             AdminCheckInOutScreen(
                 bookingsState = allBookingsState,
                 isBusy = isBusy,
+                initialMode = initialMode,
+                focusBookingId = focusBookingId,
                 onBack = { navController.popBackStack() },
                 onCheckIn = viewModel::checkInBooking,
                 onCheckOut = { viewModel.checkOutBooking(it) }
@@ -420,147 +496,212 @@ fun PetCareNavHost(
         composable("staff_pet_detail/{bookingId}") { backStack ->
             val bookingId = backStack.arguments?.getString("bookingId")
             val booking = (allBookingsState as? UiState.Success)?.data?.firstOrNull { it.id == bookingId }
-            if (booking != null) {
-                StaffPetDetailScreen(
-                    booking = booking,
-                    petsState = allPetsState,
-                    onBack = { navController.popBackStack() },
-                    onToggleVaccineVerify = viewModel::verifyPetVaccine,
-                    onOpenCheckInOut = { navController.navigate("staff_checkin/${booking.id}") },
-                    onOpenMealLog = { navController.navigate("staff_meal/${booking.id}") },
-                    onOpenActivityLog = { navController.navigate("staff_activity/${booking.id}") },
-                    onOpenConditionLog = { navController.navigate("staff_condition/${booking.id}") },
-                    onOpenUploadPhoto = { navController.navigate("staff_photo/${booking.id}") }
-                )
+            when {
+                booking != null -> {
+                    StaffPetDetailScreen(
+                        booking = booking,
+                        petsState = allPetsState,
+                        onBack = { navController.popBackStack() },
+                        onToggleVaccineVerify = viewModel::verifyPetVaccine,
+                        onOpenCheckInOut = { navController.navigate("staff_checkin/${booking.id}") },
+                        onOpenMealLog = { navController.navigate("staff_meal/${booking.id}") },
+                        onOpenActivityLog = { navController.navigate("staff_activity/${booking.id}") },
+                        onOpenConditionLog = { navController.navigate("staff_condition/${booking.id}") },
+                        onOpenUploadPhoto = { navController.navigate("staff_photo/${booking.id}") }
+                    )
+                }
+                allBookingsState is UiState.Loading -> RouteLoadingScreen("Detail Perawatan") { navController.popBackStack() }
+                else -> MissingDataScreen("Detail Perawatan", "Data booking tidak ditemukan.") { navController.popBackStack() }
             }
         }
         composable("staff_checkin/{bookingId}") { backStack ->
             val bookingId = backStack.arguments?.getString("bookingId")
             val booking = (allBookingsState as? UiState.Success)?.data?.firstOrNull { it.id == bookingId }
-            if (booking != null) {
-                StaffCheckInOutScreen(
-                    booking = booking,
-                    isBusy = isBusy,
-                    onBack = { navController.popBackStack() },
-                    onConfirmCheckIn = { p, v, b, n ->
-                        viewModel.checkInBooking(booking, p, v, b, n) { navController.popBackStack() }
-                    },
-                    onConfirmCheckOut = {
-                        viewModel.checkOutBooking(booking) { navController.popBackStack() }
-                    }
-                )
+            when {
+                booking != null -> {
+                    StaffCheckInOutScreen(
+                        booking = booking,
+                        isBusy = isBusy,
+                        onBack = { navController.popBackStack() },
+                        onConfirmCheckIn = { p, v, b, n ->
+                            viewModel.checkInBooking(booking, p, v, b, n) { navController.popBackStack() }
+                        },
+                        onConfirmCheckOut = {
+                            viewModel.checkOutBooking(booking) { navController.popBackStack() }
+                        }
+                    )
+                }
+                allBookingsState is UiState.Loading -> RouteLoadingScreen("Check-in / Check-out") { navController.popBackStack() }
+                else -> MissingDataScreen("Check-in / Check-out", "Data booking tidak ditemukan.") { navController.popBackStack() }
             }
         }
         composable("staff_meal/{bookingId}") { backStack ->
             val bookingId = backStack.arguments?.getString("bookingId")
             val booking = (allBookingsState as? UiState.Success)?.data?.firstOrNull { it.id == bookingId }
-            if (booking != null) {
-                StaffMealLogScreen(
-                    booking = booking,
-                    isBusy = isBusy,
-                    onBack = { navController.popBackStack() },
-                    onSaveMealLog = { mealTime, food, portion, eaten, note ->
-                        val petId = booking.petIds.firstOrNull() ?: booking.id
-                        val petName = booking.petNames.joinToString(", ")
-                        viewModel.addCareLog(
-                            booking = booking,
-                            petId = petId,
-                            petName = petName,
-                            logType = "makan",
-                            title = "Makan $mealTime ($eaten)",
-                            description = "$food • Porsi $portion. ${note.trim()}".trim(),
-                            conditionStatus = "sehat",
-                            mealTime = mealTime,
-                            foodType = food,
-                            portion = portion,
-                            eatenStatus = eaten,
-                            onDone = { navController.popBackStack() }
-                        )
-                    }
-                )
+            when {
+                booking != null -> {
+                    StaffMealLogScreen(
+                        booking = booking,
+                        isBusy = isBusy,
+                        onBack = { navController.popBackStack() },
+                        onSaveMealLog = { mealTime, food, portion, eaten, note ->
+                            val petId = booking.petIds.firstOrNull() ?: booking.id
+                            val petName = booking.petNames.joinToString(", ")
+                            viewModel.addCareLog(
+                                booking = booking,
+                                petId = petId,
+                                petName = petName,
+                                logType = "makan",
+                                title = "Makan $mealTime ($eaten)",
+                                description = "$food • Porsi $portion. ${note.trim()}".trim(),
+                                conditionStatus = "sehat",
+                                mealTime = mealTime,
+                                foodType = food,
+                                portion = portion,
+                                eatenStatus = eaten,
+                                onDone = { navController.popBackStack() }
+                            )
+                        }
+                    )
+                }
+                allBookingsState is UiState.Loading -> RouteLoadingScreen("Catat Makan") { navController.popBackStack() }
+                else -> MissingDataScreen("Catat Makan", "Data booking tidak ditemukan.") { navController.popBackStack() }
             }
         }
         composable("staff_activity/{bookingId}") { backStack ->
             val bookingId = backStack.arguments?.getString("bookingId")
             val booking = (allBookingsState as? UiState.Success)?.data?.firstOrNull { it.id == bookingId }
-            if (booking != null) {
-                StaffActivityLogScreen(
-                    booking = booking,
-                    isBusy = isBusy,
-                    onBack = { navController.popBackStack() },
-                    onSaveActivityLog = { actType, mins, note ->
-                        val petId = booking.petIds.firstOrNull() ?: booking.id
-                        val petName = booking.petNames.joinToString(", ")
-                        viewModel.addCareLog(
-                            booking = booking,
-                            petId = petId,
-                            petName = petName,
-                            logType = "aktivitas",
-                            title = "$actType ($mins menit)",
-                            description = note,
-                            conditionStatus = "sehat",
-                            activityType = actType,
-                            durationMinutes = mins,
-                            onDone = { navController.popBackStack() }
-                        )
-                    }
-                )
+            when {
+                booking != null -> {
+                    StaffActivityLogScreen(
+                        booking = booking,
+                        isBusy = isBusy,
+                        onBack = { navController.popBackStack() },
+                        onSaveActivityLog = { actType, mins, note ->
+                            val petId = booking.petIds.firstOrNull() ?: booking.id
+                            val petName = booking.petNames.joinToString(", ")
+                            viewModel.addCareLog(
+                                booking = booking,
+                                petId = petId,
+                                petName = petName,
+                                logType = "aktivitas",
+                                title = "$actType ($mins menit)",
+                                description = note,
+                                conditionStatus = "sehat",
+                                activityType = actType,
+                                durationMinutes = mins,
+                                onDone = { navController.popBackStack() }
+                            )
+                        }
+                    )
+                }
+                allBookingsState is UiState.Loading -> RouteLoadingScreen("Catat Aktivitas") { navController.popBackStack() }
+                else -> MissingDataScreen("Catat Aktivitas", "Data booking tidak ditemukan.") { navController.popBackStack() }
             }
         }
         composable("staff_condition/{bookingId}") { backStack ->
             val bookingId = backStack.arguments?.getString("bookingId")
             val booking = (allBookingsState as? UiState.Success)?.data?.firstOrNull { it.id == bookingId }
-            if (booking != null) {
-                StaffConditionLogScreen(
-                    booking = booking,
-                    isBusy = isBusy,
-                    onBack = { navController.popBackStack() },
-                    onSaveConditionLog = { status, desc, emergency ->
-                        val petId = booking.petIds.firstOrNull() ?: booking.id
-                        val petName = booking.petNames.joinToString(", ")
-                        viewModel.addCareLog(
-                            booking = booking,
-                            petId = petId,
-                            petName = petName,
-                            logType = if (status == "darurat") "darurat" else "kondisi",
-                            title = if (status == "darurat") "Laporan Darurat" else "Pemeriksaan Kondisi",
-                            description = desc,
-                            conditionStatus = status,
-                            contactedEmergency = emergency,
-                            onDone = { navController.popBackStack() }
-                        )
-                    }
-                )
+            when {
+                booking != null -> {
+                    StaffConditionLogScreen(
+                        booking = booking,
+                        isBusy = isBusy,
+                        onBack = { navController.popBackStack() },
+                        onSaveConditionLog = { status, desc, emergency ->
+                            val petId = booking.petIds.firstOrNull() ?: booking.id
+                            val petName = booking.petNames.joinToString(", ")
+                            viewModel.addCareLog(
+                                booking = booking,
+                                petId = petId,
+                                petName = petName,
+                                logType = if (status == "darurat") "darurat" else "kondisi",
+                                title = if (status == "darurat") "Laporan Darurat" else "Pemeriksaan Kondisi",
+                                description = desc,
+                                conditionStatus = status,
+                                contactedEmergency = emergency,
+                                onDone = { navController.popBackStack() }
+                            )
+                        }
+                    )
+                }
+                allBookingsState is UiState.Loading -> RouteLoadingScreen("Catat Kondisi") { navController.popBackStack() }
+                else -> MissingDataScreen("Catat Kondisi", "Data booking tidak ditemukan.") { navController.popBackStack() }
             }
         }
         composable("staff_photo/{bookingId}") { backStack ->
             val bookingId = backStack.arguments?.getString("bookingId")
             val booking = (allBookingsState as? UiState.Success)?.data?.firstOrNull { it.id == bookingId }
-            if (booking != null) {
-                StaffUploadPhotoScreen(
-                    booking = booking,
-                    isBusy = isBusy,
-                    onBack = { navController.popBackStack() },
-                    onUploadPhoto = { uri, caption, show ->
-                        val petId = booking.petIds.firstOrNull() ?: booking.id
-                        val petName = booking.petNames.joinToString(", ")
-                        viewModel.addCareLog(
-                            booking = booking,
-                            petId = petId,
-                            petName = petName,
-                            logType = "foto",
-                            title = "Foto Terbaru",
-                            description = caption,
-                            conditionStatus = "sehat",
-                            photoKey = "onboarding",
-                            photoUri = uri,
-                            photoCaption = caption,
-                            showToOwner = show,
-                            onDone = { navController.popBackStack() }
-                        )
-                    }
-                )
+            when {
+                booking != null -> {
+                    StaffUploadPhotoScreen(
+                        booking = booking,
+                        isBusy = isBusy,
+                        onBack = { navController.popBackStack() },
+                        onUploadPhoto = { uri, caption, show ->
+                            val petId = booking.petIds.firstOrNull() ?: booking.id
+                            val petName = booking.petNames.joinToString(", ")
+                            viewModel.addCareLog(
+                                booking = booking,
+                                petId = petId,
+                                petName = petName,
+                                logType = "foto",
+                                title = "Foto Terbaru",
+                                description = caption,
+                                conditionStatus = "sehat",
+                                photoKey = "onboarding",
+                                photoUri = uri,
+                                photoCaption = caption,
+                                showToOwner = show,
+                                onDone = { navController.popBackStack() }
+                            )
+                        }
+                    )
+                }
+                allBookingsState is UiState.Loading -> RouteLoadingScreen("Upload Foto") { navController.popBackStack() }
+                else -> MissingDataScreen("Upload Foto", "Data booking tidak ditemukan.") { navController.popBackStack() }
             }
+        }
+    }
+}
+
+@Composable
+private fun RouteLoadingScreen(
+    title: String,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(WarmCream)
+    ) {
+        PeachTopBar(title = title, onBack = onBack)
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = PeachPrimary)
+        }
+    }
+}
+
+@Composable
+private fun MissingDataScreen(
+    title: String,
+    message: String,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(WarmCream)
+    ) {
+        PeachTopBar(title = title, onBack = onBack)
+        Box(modifier = Modifier.padding(16.dp)) {
+            EmptyStateCard(
+                icon = Icons.Default.ErrorOutline,
+                title = "Data tidak ditemukan",
+                subtitle = message,
+                actionText = "Kembali",
+                onAction = onBack
+            )
         }
     }
 }

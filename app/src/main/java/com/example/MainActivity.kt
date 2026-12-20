@@ -116,9 +116,11 @@ private fun PetCareRoot() {
             }
         }
     } else {
-        key(currentUserId!!) {
+        val uid = currentUserId!!
+        key(uid) {
             val viewModel: PetCareViewModel = viewModel(
-                factory = PetCareViewModel.factory(currentUserId!!)
+                key = "petcare_vm_$uid",
+                factory = PetCareViewModel.factory(uid)
             )
             PetCareAuthenticatedApp(viewModel = viewModel)
         }
@@ -180,7 +182,8 @@ private fun PetCareAuthenticatedApp(viewModel: PetCareViewModel) {
         }
     }
 
-    val showChrome = currentRoute in portalTabs.map { it.route }
+    val baseRoute = currentRoute?.substringBefore("?")
+    val showChrome = baseRoute in portalTabs.map { it.route }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(WarmCream)) {
         val isExpanded = maxWidth >= 600.dp
@@ -195,7 +198,7 @@ private fun PetCareAuthenticatedApp(viewModel: PetCareViewModel) {
                         HorizontalDivider(color = BorderSubtle, thickness = 1.dp)
                         NavigationBar(containerColor = PureWhite) {
                             portalTabs.forEach { tab ->
-                                val selected = currentRoute == tab.route
+                                val selected = baseRoute == tab.route
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = {
@@ -230,7 +233,7 @@ private fun PetCareAuthenticatedApp(viewModel: PetCareViewModel) {
                     NavigationRail(containerColor = PureWhite, modifier = Modifier.fillMaxHeight()) {
                         Spacer(modifier = Modifier.weight(0.1f))
                         portalTabs.forEach { tab ->
-                            val selected = currentRoute == tab.route
+                            val selected = baseRoute == tab.route
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = {

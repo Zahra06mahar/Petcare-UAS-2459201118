@@ -349,7 +349,9 @@ fun BookingFormScreen(
     var formError by remember { mutableStateOf<String?>(null) }
 
     if (pickingFor != null) {
-        val datePickerState = rememberDatePickerState()
+        val currentIso = if (pickingFor == "checkin") draft.checkInDate else draft.checkOutDate
+        val initialMillis = com.example.data.util.parseIsoDate(currentIso)?.time
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
             onDismissRequest = { pickingFor = null },
             confirmButton = {

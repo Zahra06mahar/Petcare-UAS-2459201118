@@ -31,6 +31,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,18 +74,21 @@ import java.util.Calendar
 @Composable
 fun AdminBookingsScreen(
     bookingsState: UiState<List<Booking>>,
-    onOpenCheckInOut: () -> Unit
+    onOpenPaymentForBooking: (String) -> Unit,
+    onOpenCheckInOut: (mode: String, bookingId: String) -> Unit
 ) {
     var filter by remember { mutableStateOf("all") }
-    var detailBooking by remember { mutableStateOf<Booking?>(null) }
+    var detailBookingId by remember { mutableStateOf<String?>(null) }
+    val detailBooking = (bookingsState as? UiState.Success)?.data?.firstOrNull { it.id == detailBookingId }
 
     if (detailBooking != null) {
-        val b = detailBooking!!
+        val b = detailBooking
         AlertDialog(
-            onDismissRequest = { detailBooking = null },
+            onDismissRequest = { detailBookingId = null },
             title = { Text("${b.bookingCode} • ${b.customerName}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StatusBadge(status = b.status)
                     Text("Layanan: ${b.serviceName}", style = MaterialTheme.typography.bodyMedium)
                     Text("Kamar: ${b.roomName ?: "Daycare"}", style = MaterialTheme.typography.bodySmall)
                     Text("Hewan: ${b.petNames.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
@@ -94,15 +98,26 @@ fun AdminBookingsScreen(
                 }
             },
             confirmButton = {
-                if (b.status in listOf("dikonfirmasi", "check_in")) {
-                    TextButton(onClick = {
-                        detailBooking = null
-                        onOpenCheckInOut()
-                    }) { Text("Proses Check-in/out") }
+                when (b.status) {
+                    "menunggu_verifikasi" -> TextButton(onClick = {
+                        val code = b.bookingCode
+                        detailBookingId = null
+                        onOpenPaymentForBooking(code)
+                    }) { Text("Verifikasi Pembayaran") }
+                    "dikonfirmasi" -> TextButton(onClick = {
+                        val id = b.id
+                        detailBookingId = null
+                        onOpenCheckInOut("checkin", id)
+                    }) { Text("Proses Check-in") }
+                    "check_in" -> TextButton(onClick = {
+                        val id = b.id
+                        detailBookingId = null
+                        onOpenCheckInOut("checkout", id)
+                    }) { Text("Proses Check-out") }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { detailBooking = null }) { Text("Tutup") }
+                TextButton(onClick = { detailBookingId = null }) { Text("Tutup") }
             }
         )
     }
@@ -149,7 +164,7 @@ fun AdminBookingsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(filtered, key = { it.id }) { b ->
-                            PeachCard(onClick = { detailBooking = b }) {
+                            PeachCard(onClick = { detailBookingId = b.id }) {
                                 Column(modifier = Modifier.padding(14.dp)) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -179,15 +194,32 @@ fun AdminBookingsScreen(
 @Composable
 fun AdminPaymentsScreen(
     paymentsState: UiState<List<Payment>>,
+    focusBookingCode: String? = null,
     onVerifyOrReject: (Payment, Boolean) -> Unit
 ) {
     var filter by remember { mutableStateOf("menunggu") }
-    var inspectPayment by remember { mutableStateOf<Payment?>(null) }
+    var inspectPaymentId by remember { mutableStateOf<String?>(null) }
+    var handledFocus by remember(focusBookingCode) { mutableStateOf(false) }
+    val allPayments = (paymentsState as? UiState.Success)?.data.orEmpty()
+    val inspectPayment = allPayments.firstOrNull { it.id == inspectPaymentId }
+
+    LaunchedEffect(focusBookingCode, allPayments) {
+        if (!focusBookingCode.isNullOrBlank() && !handledFocus && allPayments.isNotEmpty()) {
+            val target = allPayments.firstOrNull { it.bookingCode == focusBookingCode }
+            if (target != null) {
+                filter = target.status
+                inspectPaymentId = target.id
+            } else {
+                filter = "all"
+            }
+            handledFocus = true
+        }
+    }
 
     if (inspectPayment != null) {
-        val pay = inspectPayment!!
+        val pay = inspectPayment
         AlertDialog(
-            onDismissRequest = { inspectPayment = null },
+            onDismissRequest = { inspectPaymentId = null },
             title = { Text("Bukti Transfer ${pay.bookingCode}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -211,7 +243,7 @@ fun AdminPaymentsScreen(
                 if (pay.status == "menunggu") {
                     TextButton(onClick = {
                         onVerifyOrReject(pay, true)
-                        inspectPayment = null
+                        inspectPaymentId = null
                     }) { Text("Verifikasi Valid") }
                 }
             },
@@ -220,10 +252,10 @@ fun AdminPaymentsScreen(
                     if (pay.status == "menunggu") {
                         TextButton(onClick = {
                             onVerifyOrReject(pay, false)
-                            inspectPayment = null
+                            inspectPaymentId = null
                         }) { Text("Tolak", color = StatusRed) }
                     }
-                    TextButton(onClick = { inspectPayment = null }) { Text("Tutup") }
+                    TextButton(onClick = { inspectPaymentId = null }) { Text("Tutup") }
                 }
             }
         )
@@ -253,7 +285,9 @@ fun AdminPaymentsScreen(
             }
             is UiState.Error -> Box(Modifier.padding(16.dp)) { ErrorBanner(paymentsState.message) }
             is UiState.Success -> {
-                val filtered = paymentsState.data.filter { filter == "all" || it.status == filter }
+                val filtered = paymentsState.data
+                    .filter { filter == "all" || it.status == filter }
+                    .sortedByDescending { !focusBookingCode.isNullOrBlank() && it.bookingCode == focusBookingCode }
                 if (filtered.isEmpty()) {
                     Box(Modifier.padding(16.dp)) {
                         EmptyStateCard(Icons.Default.VerifiedUser, "Tidak ada pembayaran", "Belum ada transaksi pada status ini.")
@@ -264,7 +298,11 @@ fun AdminPaymentsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(filtered, key = { it.id }) { pay ->
-                            PeachCard(onClick = { inspectPayment = pay }) {
+                            val isFocused = !focusBookingCode.isNullOrBlank() && pay.bookingCode == focusBookingCode
+                            PeachCard(
+                                borderColor = if (isFocused) PeachPrimary else BorderSubtle,
+                                onClick = { inspectPaymentId = pay.id }
+                            ) {
                                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -308,25 +346,54 @@ fun AdminPaymentsScreen(
 fun AdminCheckInOutScreen(
     bookingsState: UiState<List<Booking>>,
     isBusy: Boolean,
+    initialMode: String = "checkin",
+    focusBookingId: String? = null,
     onBack: () -> Unit,
     onCheckIn: (Booking, Boolean, Boolean, Boolean, String, () -> Unit) -> Unit,
     onCheckOut: (Booking) -> Unit
 ) {
-    var mode by remember { mutableStateOf("checkin") }
-    var activeBooking by remember { mutableStateOf<Booking?>(null) }
+    var mode by remember(initialMode, focusBookingId) {
+        mutableStateOf(if (initialMode == "checkout") "checkout" else "checkin")
+    }
+    var activeBookingId by remember { mutableStateOf<String?>(null) }
+    var checkoutBookingId by remember { mutableStateOf<String?>(null) }
+    var handledFocus by remember(focusBookingId) { mutableStateOf(false) }
+
+    val allBookings = (bookingsState as? UiState.Success)?.data.orEmpty()
+    val activeBooking = allBookings.firstOrNull { it.id == activeBookingId }
+    val checkoutBooking = allBookings.firstOrNull { it.id == checkoutBookingId }
+
+    LaunchedEffect(focusBookingId, allBookings) {
+        if (!focusBookingId.isNullOrBlank() && !handledFocus && allBookings.isNotEmpty()) {
+            val target = allBookings.firstOrNull { it.id == focusBookingId }
+            if (target != null) {
+                when (target.status) {
+                    "dikonfirmasi" -> {
+                        mode = "checkin"
+                        activeBookingId = target.id
+                    }
+                    "check_in" -> {
+                        mode = "checkout"
+                        checkoutBookingId = target.id
+                    }
+                }
+            }
+            handledFocus = true
+        }
+    }
 
     if (activeBooking != null) {
-        val booking = activeBooking!!
-        var physicalOk by remember { mutableStateOf(true) }
-        var vaccineOk by remember { mutableStateOf(true) }
-        var belongingsOk by remember { mutableStateOf(true) }
-        var notes by remember { mutableStateOf("") }
+        val booking = activeBooking
+        var physicalOk by remember(booking.id) { mutableStateOf(true) }
+        var vaccineOk by remember(booking.id) { mutableStateOf(true) }
+        var belongingsOk by remember(booking.id) { mutableStateOf(true) }
+        var notes by remember(booking.id) { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { activeBooking = null },
+            onDismissRequest = { activeBookingId = null },
             title = { Text("Checklist Check-in ${booking.bookingCode}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Hewan: ${booking.petNames.joinToString(", ")}", style = MaterialTheme.typography.titleSmall)
+                    Text("${booking.customerName} • ${booking.petNames.joinToString(", ")}", style = MaterialTheme.typography.titleSmall)
                     ChecklistRow("Kondisi fisik baik", physicalOk) { physicalOk = it }
                     ChecklistRow("Vaksinasi terverifikasi", vaccineOk) { vaccineOk = it }
                     ChecklistRow("Barang bawaan tercatat", belongingsOk) { belongingsOk = it }
@@ -338,13 +405,45 @@ fun AdminCheckInOutScreen(
                     enabled = !isBusy,
                     onClick = {
                         onCheckIn(booking, physicalOk, vaccineOk, belongingsOk, notes) {
-                            activeBooking = null
+                            activeBookingId = null
                         }
                     }
                 ) { Text("Konfirmasi Check-in") }
             },
             dismissButton = {
-                TextButton(onClick = { activeBooking = null }) { Text("Batal") }
+                TextButton(onClick = { activeBookingId = null }) { Text("Batal") }
+            }
+        )
+    }
+
+    if (checkoutBooking != null) {
+        val booking = checkoutBooking
+        AlertDialog(
+            onDismissRequest = { checkoutBookingId = null },
+            title = { Text("Konfirmasi Check-out ${booking.bookingCode}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Customer: ${booking.customerName}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Hewan: ${booking.petNames.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
+                    Text("Kamar: ${booking.roomName ?: "Daycare"}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Pastikan seluruh barang bawaan dan kondisi akhir hewan sudah diperiksa sebelum check-out.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isBusy,
+                    onClick = {
+                        onCheckOut(booking)
+                        checkoutBookingId = null
+                    }
+                ) { Text("Konfirmasi Check-out") }
+            },
+            dismissButton = {
+                TextButton(onClick = { checkoutBookingId = null }) { Text("Batal") }
             }
         )
     }
@@ -368,9 +467,9 @@ fun AdminCheckInOutScreen(
             }
             is UiState.Error -> Box(Modifier.padding(16.dp)) { ErrorBanner(bookingsState.message) }
             is UiState.Success -> {
-                val filtered = bookingsState.data.filter {
-                    if (mode == "checkin") it.status == "dikonfirmasi" else it.status == "check_in"
-                }
+                val filtered = bookingsState.data
+                    .filter { if (mode == "checkin") it.status == "dikonfirmasi" else it.status == "check_in" }
+                    .sortedByDescending { !focusBookingId.isNullOrBlank() && it.id == focusBookingId }
                 if (filtered.isEmpty()) {
                     Box(Modifier.padding(16.dp)) {
                         EmptyStateCard(
@@ -385,7 +484,8 @@ fun AdminCheckInOutScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(filtered, key = { it.id }) { booking ->
-                            PeachCard {
+                            val isFocused = !focusBookingId.isNullOrBlank() && booking.id == focusBookingId
+                            PeachCard(borderColor = if (isFocused) PeachPrimary else BorderSubtle) {
                                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -399,14 +499,14 @@ fun AdminCheckInOutScreen(
                                     if (mode == "checkin") {
                                         PeachPrimaryButton(
                                             text = "Proses Check-in",
-                                            onClick = { activeBooking = booking },
+                                            onClick = { activeBookingId = booking.id },
                                             testTag = "admin_checkin_btn_${booking.id}"
                                         )
                                     } else {
                                         PeachPrimaryButton(
                                             text = "Konfirmasi Check-out",
                                             loading = isBusy,
-                                            onClick = { onCheckOut(booking) },
+                                            onClick = { checkoutBookingId = booking.id },
                                             testTag = "admin_checkout_btn_${booking.id}"
                                         )
                                     }

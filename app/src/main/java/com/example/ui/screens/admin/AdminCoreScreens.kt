@@ -89,7 +89,9 @@ fun AdminDashboardScreen(
     roomsState: UiState<List<PetRoom>>,
     slotsState: UiState<List<RoomAvailabilitySlot>>,
     onOpenPayments: () -> Unit,
+    onOpenPaymentForBooking: (String) -> Unit,
     onOpenCheckInOut: () -> Unit,
+    onOpenCheckInOutForBooking: (mode: String, bookingId: String) -> Unit,
     onOpenRooms: () -> Unit,
     onOpenStaff: () -> Unit,
     onOpenServices: () -> Unit,
@@ -101,6 +103,57 @@ fun AdminDashboardScreen(
     val rooms = (roomsState as? UiState.Success)?.data.orEmpty()
     val slots = (slotsState as? UiState.Success)?.data.orEmpty()
     val today = remember { todayIsoDate() }
+    var selectedBookingId by remember { mutableStateOf<String?>(null) }
+    val selectedBooking = bookings.firstOrNull { it.id == selectedBookingId }
+
+    if (selectedBooking != null) {
+        AlertDialog(
+            onDismissRequest = { selectedBookingId = null },
+            title = { Text("${selectedBooking.bookingCode} • ${selectedBooking.customerName}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StatusBadge(status = selectedBooking.status)
+                    Text("Layanan: ${selectedBooking.serviceName}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Kamar: ${selectedBooking.roomName ?: "Daycare"}", style = MaterialTheme.typography.bodySmall)
+                    Text("Hewan: ${selectedBooking.petNames.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Tanggal: ${formatDateRange(selectedBooking.checkInDate, selectedBooking.checkOutDate)}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        "Total: ${formatRupiah(selectedBooking.totalPrice)}",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = PeachPrimaryDark
+                    )
+                    if (selectedBooking.notes.isNotBlank()) {
+                        Text("Catatan: ${selectedBooking.notes}", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                when (selectedBooking.status) {
+                    "menunggu_verifikasi" -> TextButton(onClick = {
+                        val code = selectedBooking.bookingCode
+                        selectedBookingId = null
+                        onOpenPaymentForBooking(code)
+                    }) { Text("Verifikasi Pembayaran") }
+                    "dikonfirmasi" -> TextButton(onClick = {
+                        val id = selectedBooking.id
+                        selectedBookingId = null
+                        onOpenCheckInOutForBooking("checkin", id)
+                    }) { Text("Proses Check-in") }
+                    "check_in" -> TextButton(onClick = {
+                        val id = selectedBooking.id
+                        selectedBookingId = null
+                        onOpenCheckInOutForBooking("checkout", id)
+                    }) { Text("Proses Check-out") }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedBookingId = null }) { Text("Tutup") }
+            }
+        )
+    }
 
     val checkInTodayCount = bookings.count { it.checkInDate == today && it.status in listOf("dikonfirmasi", "check_in") }
     val pendingPaymentCount = payments.count { it.status == "menunggu" }
@@ -180,7 +233,7 @@ fun AdminDashboardScreen(
             Text("Antrean Booking Terbaru", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         }
         items(bookings.take(5), key = { it.id }) { booking ->
-            PeachCard(onClick = onOpenCheckInOut) {
+            PeachCard(onClick = { selectedBookingId = booking.id }) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(14.dp)
@@ -206,6 +259,7 @@ fun AdminCustomersScreen(
     onBack: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
+    var roleFilter by remember { mutableStateOf("customer") }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -216,7 +270,7 @@ fun AdminCustomersScreen(
             value = query,
             onValueChange = { query = it },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            placeholder = { Text("Cari nama atau email customer") },
+            placeholder = { Text("Cari nama atau email") },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -229,6 +283,13 @@ fun AdminCustomersScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 6.dp)
         )
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            FilterChipRow(
+                options = listOf("customer" to "Customer", "all" to "Semua Akun"),
+                selectedKey = roleFilter,
+                onSelect = { roleFilter = it }
+            )
+        }
 
         when (usersState) {
             is UiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -236,12 +297,14 @@ fun AdminCustomersScreen(
             }
             is UiState.Error -> Box(Modifier.padding(16.dp)) { ErrorBanner(usersState.message) }
             is UiState.Success -> {
-                val filtered = usersState.data.filter {
-                    query.isBlank() || it.name.contains(query, true) || it.email.contains(query, true)
+                val filtered = usersState.data.filter { user ->
+                    val matchesRole = roleFilter == "all" || PortalRole.fromWire(user.role) == PortalRole.CUSTOMER
+                    val matchesQuery = query.isBlank() || user.name.contains(query, true) || user.email.contains(query, true)
+                    matchesRole && matchesQuery
                 }
                 if (filtered.isEmpty()) {
                     Box(Modifier.padding(16.dp)) {
-                        EmptyStateCard(Icons.Default.People, "Tidak ada customer", "Data customer akan muncul di sini.")
+                        EmptyStateCard(Icons.Default.People, "Tidak ada akun", "Data akun pada filter ini akan muncul di sini.")
                     }
                 } else {
                     LazyColumn(
@@ -249,6 +312,7 @@ fun AdminCustomersScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(filtered, key = { it.id }) { user ->
+                            val roleEnum = PortalRole.fromWire(user.role)
                             PeachCard {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(14.dp)) {
                                     PetCarePhoto(
@@ -265,7 +329,10 @@ fun AdminCustomersScreen(
                                         Text(user.email, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                                         Text(user.phone, style = MaterialTheme.typography.labelSmall, color = PeachPrimaryDark)
                                     }
-                                    StatusBadge(status = "aktif", customLabel = user.activePortal)
+                                    StatusBadge(
+                                        status = if (roleEnum == PortalRole.CUSTOMER) "aktif" else "check_in",
+                                        customLabel = roleEnum.label
+                                    )
                                 }
                             }
                         }
@@ -283,12 +350,13 @@ fun AdminPetsScreen(
     onToggleVaccineVerify: (String, Boolean) -> Unit
 ) {
     var filter by remember { mutableStateOf("all") }
-    var selectedPet by remember { mutableStateOf<Pet?>(null) }
+    var selectedPetId by remember { mutableStateOf<String?>(null) }
+    val selectedPet = (petsState as? UiState.Success)?.data?.firstOrNull { it.id == selectedPetId }
 
     if (selectedPet != null) {
-        val pet = selectedPet!!
+        val pet = selectedPet
         AlertDialog(
-            onDismissRequest = { selectedPet = null },
+            onDismissRequest = { selectedPetId = null },
             title = { Text("${pet.name} (${pet.breed})") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -302,13 +370,13 @@ fun AdminPetsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     onToggleVaccineVerify(pet.id, !pet.vaccineVerified)
-                    selectedPet = null
+                    selectedPetId = null
                 }) {
                     Text(if (pet.vaccineVerified) "Cabut Verifikasi" else "Verifikasi Vaksin")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { selectedPet = null }) { Text("Tutup") }
+                TextButton(onClick = { selectedPetId = null }) { Text("Tutup") }
             }
         )
     }
@@ -343,7 +411,7 @@ fun AdminPetsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(filtered, key = { it.id }) { pet ->
-                            PeachCard(onClick = { selectedPet = pet }) {
+                            PeachCard(onClick = { selectedPetId = pet.id }) {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(14.dp)) {
                                     PetCarePhoto(
                                         photoKey = pet.photoKey,

@@ -252,7 +252,7 @@ fun StaffPetDetailScreen(
     onOpenUploadPhoto: () -> Unit
 ) {
     val allPets = (petsState as? UiState.Success)?.data.orEmpty()
-    val pet = allPets.firstOrNull { it.id in booking.petIds }
+    val bookingPets = allPets.filter { it.id in booking.petIds }
 
     Column(
         modifier = Modifier
@@ -271,34 +271,36 @@ fun StaffPetDetailScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (pet != null) {
-                PetCarePhoto(
-                    photoKey = pet.photoKey,
-                    photoUri = pet.photoUri,
-                    contentDescription = pet.name,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(190.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                )
-                PeachCard {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.HealthAndSafety, contentDescription = null, tint = PeachPrimaryDark)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Pet Health Record", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        InfoKeyValueRow(Icons.Default.Vaccines, "Vaksin", pet.vaccineName.ifBlank { "-" })
-                        InfoKeyValueRow(Icons.Default.WarningAmber, "Alergi", pet.allergies)
-                        InfoKeyValueRow(Icons.Default.MedicalServices, "Kebutuhan Khusus", pet.specialNeeds)
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Text("Verifikasi Vaksinasi", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            Switch(
-                                checked = pet.vaccineVerified,
-                                onCheckedChange = { onToggleVaccineVerify(pet.id, it) },
-                                colors = SwitchDefaults.colors(checkedThumbColor = PureWhite, checkedTrackColor = PeachPrimary)
-                            )
+            if (bookingPets.isNotEmpty()) {
+                bookingPets.forEach { pet ->
+                    PetCarePhoto(
+                        photoKey = pet.photoKey,
+                        photoUri = pet.photoUri,
+                        contentDescription = pet.name,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(190.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                    )
+                    PeachCard {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.HealthAndSafety, contentDescription = null, tint = PeachPrimaryDark)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Pet Health Record • ${pet.name}", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            InfoKeyValueRow(Icons.Default.Vaccines, "Vaksin", pet.vaccineName.ifBlank { "-" })
+                            InfoKeyValueRow(Icons.Default.WarningAmber, "Alergi", pet.allergies)
+                            InfoKeyValueRow(Icons.Default.MedicalServices, "Kebutuhan Khusus", pet.specialNeeds)
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Text("Verifikasi Vaksinasi", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                Switch(
+                                    checked = pet.vaccineVerified,
+                                    onCheckedChange = { onToggleVaccineVerify(pet.id, it) },
+                                    colors = SwitchDefaults.colors(checkedThumbColor = PureWhite, checkedTrackColor = PeachPrimary)
+                                )
+                            }
                         }
                     }
                 }
@@ -342,10 +344,10 @@ fun StaffCheckInOutScreen(
     onConfirmCheckIn: (Boolean, Boolean, Boolean, String) -> Unit,
     onConfirmCheckOut: () -> Unit
 ) {
-    var physicalOk by remember { mutableStateOf(true) }
-    var vaccineOk by remember { mutableStateOf(true) }
-    var belongingsOk by remember { mutableStateOf(true) }
-    var notes by remember { mutableStateOf("") }
+    var physicalOk by remember(booking.id) { mutableStateOf(true) }
+    var vaccineOk by remember(booking.id) { mutableStateOf(true) }
+    var belongingsOk by remember(booking.id) { mutableStateOf(true) }
+    var notes by remember(booking.id) { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -416,7 +418,7 @@ private fun StaffSwitchRow(label: String, checked: Boolean, onCheckedChange: (Bo
 fun StaffCareHistoryScreen(
     careLogsState: UiState<List<CareLog>>
 ) {
-    var filter by remember { mutableStateOf("today") }
+    var filter by remember { mutableStateOf("all") }
     val today = remember { todayIsoDate() }
 
     Column(

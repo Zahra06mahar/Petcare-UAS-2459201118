@@ -111,9 +111,9 @@ fun PaymentScreen(
     onSubmitProof: (proofUri: String, note: String) -> Unit
 ) {
     val context = LocalContext.current
-    var proofUri by remember { mutableStateOf("") }
-    var proofNote by remember { mutableStateOf("") }
-    var validationError by remember { mutableStateOf<String?>(null) }
+    var proofUri by remember(booking.id) { mutableStateOf("") }
+    var proofNote by remember(booking.id) { mutableStateOf("") }
+    var validationError by remember(booking.id) { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -205,7 +205,7 @@ fun BookingDetailScreen(
     onViewLiveUpdate: () -> Unit,
     onCancelBooking: () -> Unit
 ) {
-    var showCancelConfirm by remember { mutableStateOf(false) }
+    var showCancelConfirm by remember(booking.id) { mutableStateOf(false) }
 
     if (showCancelConfirm) {
         AlertDialog(
@@ -645,7 +645,7 @@ fun CustomerProfileScreen(
                     modifier = Modifier.padding(16.dp)
                 ) {
                     PetCarePhoto(
-                        photoKey = pets.firstOrNull()?.photoKey ?: profile?.photoKey ?: "cat_mochi",
+                        photoKey = profile?.photoKey?.takeIf { it.isNotBlank() } ?: pets.firstOrNull()?.photoKey ?: "cat_mochi",
                         photoUri = profile?.photoUri ?: pets.firstOrNull()?.photoUri,
                         contentDescription = "Avatar profil",
                         modifier = Modifier

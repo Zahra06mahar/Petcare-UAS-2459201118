@@ -350,13 +350,14 @@ fun FilterChipRow(
 fun PeachCard(
     modifier: Modifier = Modifier,
     containerColor: Color = PureWhite,
+    borderColor: Color = BorderSubtle,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(1.dp, BorderSubtle),
+        border = BorderStroke(if (borderColor == BorderSubtle) 1.dp else 2.dp, borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
         modifier = modifier
             .fillMaxWidth()

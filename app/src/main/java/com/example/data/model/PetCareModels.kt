@@ -12,8 +12,10 @@ enum class PortalRole(val wireValue: String, val label: String) {
     STAFF("staff", "Pet Care Staff");
 
     companion object {
-        fun fromWire(raw: String?): PortalRole =
-            entries.firstOrNull { it.wireValue == raw } ?: CUSTOMER
+        fun fromWire(raw: String?): PortalRole {
+            val normalized = raw?.trim()?.lowercase()
+            return entries.firstOrNull { it.wireValue == normalized } ?: CUSTOMER
+        }
     }
 }
 

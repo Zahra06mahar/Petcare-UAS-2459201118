@@ -189,8 +189,9 @@ class PetCareRepository(
     }
 
     suspend fun deletePet(petId: String): Result<Unit> = runSafe {
+        val admin = isAdminCapable()
         jsonDb.update { snap ->
-            snap.copy(pets = snap.pets.filterNot { it.id == petId })
+            snap.copy(pets = snap.pets.filterNot { it.id == petId && (it.userId == activeUserId || admin) })
         }
     }
 
@@ -232,8 +233,9 @@ class PetCareRepository(
     }
 
     suspend fun deleteEmergencyContact(contactId: String): Result<Unit> = runSafe {
+        val admin = isAdminCapable()
         jsonDb.update { snap ->
-            snap.copy(emergencyContacts = snap.emergencyContacts.filterNot { it.id == contactId })
+            snap.copy(emergencyContacts = snap.emergencyContacts.filterNot { it.id == contactId && (it.userId == activeUserId || admin) })
         }
     }
 
@@ -352,13 +354,16 @@ class PetCareRepository(
 
     suspend fun cancelBooking(bookingId: String): Result<Unit> = runSafe {
         val now = System.currentTimeMillis()
+        val admin = isAdminCapable()
         jsonDb.update { snap ->
+            val target = snap.bookings.firstOrNull { it.id == bookingId && (it.userId == activeUserId || admin) }
+                ?: throw IllegalStateException("Booking tidak ditemukan atau tidak memiliki akses.")
             snap.copy(
                 bookings = snap.bookings.map { b ->
-                    if (b.id == bookingId) b.copy(status = "dibatalkan", updatedAt = now) else b
+                    if (b.id == target.id) b.copy(status = "dibatalkan", updatedAt = now) else b
                 },
                 roomAvailability = snap.roomAvailability.map { s ->
-                    if (s.bookingId == bookingId || s.id == bookingId) s.copy(activeSlot = false, updatedAt = now) else s
+                    if (s.bookingId == target.id || s.id == target.id) s.copy(activeSlot = false, updatedAt = now) else s
                 }
             )
         }
